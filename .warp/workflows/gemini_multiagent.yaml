@@ -1,0 +1,51 @@
+workflows:
+  - name: Multi-Agent Status
+    command: source .venv/bin/activate && multiagent status
+    tags: [multiagent, status]
+    description: Check status of all LLM providers and components
+    
+  - name: Multi-Agent Status (Verbose)
+    command: source .venv/bin/activate && multiagent status --verbose
+    tags: [multiagent, status, debug]
+    description: Detailed status including configuration
+    
+  - name: Test Local LLM
+    command: source .venv/bin/activate && multiagent test-local-llm
+    tags: [multiagent, llm, test]
+    description: Test your local LLM server (gpt-oss:20b)
+    
+  - name: Test Local LLM (Custom Prompt)
+    command: source .venv/bin/activate && multiagent test-local-llm --prompt "{prompt}"
+    tags: [multiagent, llm, test]
+    arguments:
+      - name: prompt
+        default: Write a Python function to calculate fibonacci numbers
+    description: Test local LLM with a custom prompt
+    
+  - name: Multi-Agent POC
+    command: source .venv/bin/activate && multiagent poc "{goal}" --files "{files}"
+    tags: [multiagent, poc, demo]
+    arguments:
+      - name: goal
+        default: Analyze a CSV file and provide top 5 insights
+      - name: files
+        default: data/sample.csv
+    description: Run the multi-agent proof-of-concept workflow
+    
+  - name: Multi-Agent POC (Interactive)
+    command: source .venv/bin/activate && multiagent poc "{goal}" --interactive
+    tags: [multiagent, poc, interactive]
+    arguments:
+      - name: goal
+        default: Build a small CLI tool
+    description: Run multi-agent workflow in interactive mode
+    
+  - name: Multi-Agent Help
+    command: source .venv/bin/activate && multiagent --help
+    tags: [multiagent, help]
+    description: Show all available multiagent commands
+    
+  - name: Multi-Agent Version
+    command: source .venv/bin/activate && multiagent version
+    tags: [multiagent, version]
+    description: Show version and build information

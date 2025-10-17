@@ -1,0 +1,159 @@
+# Multi-Agent Framework - Cost Configuration
+# Providers are listed in order of preference (cheapest first)
+
+providers:
+  # LM Studio (FREE - highest priority)
+  lmstudio_local:
+    name: "LM Studio Server"
+    type: "lmstudio"
+    base_url: "http://172.16.0.100:1234/v1"
+    model: "llama-3.1-8b-instruct"  # Update with your actual model name
+    timeout: 60
+    cost_per_input_token: 0.0
+    cost_per_output_token: 0.0
+    capabilities:
+      - text_generation
+
+  # Your local LLM server (FREE - secondary priority)
+  local_custom:
+    name: "Local Ollama Server"
+    base_url: "http://172.16.0.100:11434"
+    cost_per_token: 0.0
+    cost_per_request: 0.0
+    timeout: 30
+    health_endpoint: "/api/tags"  # Ollama models endpoint
+    models_endpoint: "/api/tags"  # Ollama models endpoint  
+    api_format: "ollama"  # Confirmed Ollama API
+    capabilities:
+      - text_generation
+      - code_generation
+      - reasoning
+      # - function_calling  # Enable if your server supports it
+      # - vision  # Enable if your server supports it
+    models:
+      default: "gpt-oss:20b"  # 20B parameter model (detected)
+      primary: "gpt-oss:20b"  # Main model for most tasks
+      cloud: "gpt-oss:20b-cloud"  # Cloud-linked version
+    performance:
+      tokens_per_second: 50  # Estimate - will be benchmarked automatically
+      max_context: 8192     # Estimate - will be detected
+      
+  # Gemini CLI (very cheap - second priority)
+  gemini_cli:
+    name: "Gemini via CLI"
+    cost_per_token: 0.00000075  # $0.075 per 1M tokens for flash
+    cost_per_request: 0.0
+    timeout: 30
+    capabilities:
+      - text_generation
+      - code_generation
+      - reasoning
+      - function_calling
+      - vision
+      - mcp_integration
+      - extensions
+    models:
+      default: "gemini-1.5-flash"
+      flash: "gemini-1.5-flash"
+      pro: "gemini-1.5-pro"
+    performance:
+      tokens_per_second: 100
+      max_context: 1048576  # 1M tokens
+      
+  # Ollama (free if available locally)
+  ollama:
+    name: "Ollama Local"
+    base_url: "http://localhost:11434"
+    cost_per_token: 0.0
+    cost_per_request: 0.0
+    timeout: 15
+    health_endpoint: "/api/tags"
+    capabilities:
+      - text_generation
+      - code_generation
+      - reasoning
+    models:
+      default: "llama3.1:8b"
+      coding: "codellama:7b"
+      fast: "phi3:mini"
+      
+  # OpenAI (expensive fallback)
+  openai_http:
+    name: "OpenAI"
+    base_url: "https://api.openai.com/v1"
+    cost_per_token: 0.00000015  # GPT-4o mini input
+    cost_per_request: 0.0
+    timeout: 30
+    capabilities:
+      - text_generation
+      - code_generation
+      - reasoning
+      - function_calling
+      - vision
+    models:
+      default: "gpt-4o-mini"
+      smart: "gpt-4o"
+      
+# Routing configuration
+routing:
+  # Provider order (tries providers in this order)
+  provider_order:
+    - lmstudio_local
+    - local_custom
+    - gemini_cli
+    - ollama
+    - openai_http
+
+  # Always try local first
+  prefer_local: true
+  local_timeout: 10
+  
+  # Fallback strategy when local fails
+  fallback_strategy: "cheapest_cloud"
+  
+  # Load balance between providers of same cost
+  load_balance: true
+  
+  # Route by task type
+  task_routing:
+    coding:
+      preferred: ["local_custom", "gemini_cli:flash", "ollama:codellama"]
+      fallback: ["openai_http:gpt-4o-mini"]
+      
+    reasoning:
+      preferred: ["local_custom", "gemini_cli:flash"]
+      fallback: ["openai_http:gpt-4o"]
+      
+    fast_response:
+      preferred: ["local_custom", "ollama:phi3", "gemini_cli:flash"]
+      fallback: ["openai_http:gpt-4o-mini"]
+      
+    long_context:
+      preferred: ["gemini_cli:flash", "local_custom"]
+      fallback: ["openai_http:gpt-4o"]
+      
+  # Context length routing
+  context_routing:
+    short: ["local_custom", "ollama", "gemini_cli"]    # < 4K tokens
+    medium: ["local_custom", "gemini_cli"]             # 4K - 100K tokens  
+    long: ["gemini_cli", "openai_http"]                # > 100K tokens
+    
+# Budget controls
+budgets:
+  max_cost_per_request: 0.01    # $0.01 per request
+  max_cost_per_hour: 1.0        # $1.00 per hour
+  max_cost_per_day: 10.0        # $10.00 per day
+  
+  # Agent-specific budgets
+  agents:
+    coordinator: 0.005    # $0.005 per request
+    researcher: 0.01      # $0.01 per request (may need more context)
+    executor: 0.005       # $0.005 per request
+    reviewer: 0.003       # $0.003 per request
+
+# Performance targets
+performance:
+  max_response_time: 30     # seconds
+  preferred_response_time: 5 # seconds
+  max_retries: 3
+  retry_delay: 1            # seconds

@@ -1,0 +1,221 @@
+# CostWise AI WARP Workflows
+# Professional Intelligence, Optimized Costs - Enhanced workflows for cost-aware multi-agent tasks
+
+name: "CostWise AI"
+command_prefix: "cd /Users/acmac/Dropbox/Obsidian\ Vault/10_Projects/Multi_Agent_Research_Framework && source .venv/bin/activate"
+
+workflows:
+  # Professional CostWise AI Workflows
+  - name: "Professional Analysis"
+    description: "Analyze files or data using CostWise AI professional agents"
+    command: "costwise run \"{{goal}}\" --files {{files}} --budget {{budget}}"
+    tags: ["costwise-ai", "professional", "analysis"]
+    arguments:
+      - name: goal
+        description: "Analysis goal or task description"
+        default: "Analyze the provided files and generate insights with recommendations"
+      - name: files
+        description: "Comma-separated file paths to analyze"
+        default: "README.md"
+      - name: budget
+        description: "Budget in cents"
+        default: "50"
+
+  - name: "Professional Code Review"
+    description: "Professional code review using CritiqueBot and quality assurance protocols"
+    command: "costwise run \"Review the code in {{files}} for quality, security, and performance issues\" --files {{files}} --agent critique_bot --budget 100"
+    tags: ["code", "review", "quality"]
+    arguments:
+      - name: files
+        description: "Files to review"
+        default: "src/"
+
+  - name: "Data Processing Pipeline"
+    description: "Process and analyze data files with multiple agents"
+    command: "python -m multiagent.cli.main run \"Process and analyze the data in {{file}}, create visualizations and provide insights\" --files {{file}} --budget 75"
+    tags: ["data", "analysis", "processing"]
+    arguments:
+      - name: file
+        description: "Data file to process"
+        default: "data.csv"
+
+  - name: "Research & Documentation"
+    description: "Research a topic and create comprehensive documentation"
+    command: "python -m multiagent.cli.main run \"Research {{topic}} and create comprehensive documentation with examples\" --agent researcher --budget 80"
+    tags: ["research", "documentation"]
+    arguments:
+      - name: topic
+        description: "Topic to research"
+        default: "multi-agent systems"
+
+  # System Management
+  - name: "System Status"
+    description: "Check status of providers, agents, and MCP servers"
+    command: "python -m multiagent.cli.main status --verbose"
+    tags: ["system", "status"]
+
+  - name: "Provider Management"
+    description: "Manage LLM providers"
+    command: "python -m multiagent.cli.main providers --detailed"
+    tags: ["providers", "llm"]
+
+  - name: "Agent Management"
+    description: "List and manage agents"
+    command: "python -m multiagent.cli.main agents list"
+    tags: ["agents", "management"]
+
+  - name: "MCP Server Status"
+    description: "Check MCP server status and available tools"
+    command: "python -m multiagent.cli.main mcp status"
+    tags: ["mcp", "tools"]
+
+  # Interactive Workflows
+  - name: "Interactive Chat"
+    description: "Start interactive chat with cost-aware routing"
+    command: "python -m multiagent.cli.main chat \"{{message}}\" --task-type {{task_type}} --max-cost {{max_cost}}"
+    tags: ["interactive", "chat"]
+    arguments:
+      - name: message
+        description: "Initial message"
+        default: "Hello! I'd like to work on a project."
+      - name: task_type
+        description: "Task type (general, coding, reasoning, fast_response)"
+        default: "general"
+      - name: max_cost
+        description: "Maximum cost in cents"
+        default: "20"
+
+  - name: "Quick Analysis"
+    description: "Fast analysis using local LLM for cost efficiency"
+    command: "python -m multiagent.cli.main chat \"Quickly analyze: {{input}}\" --task-type fast_response --provider local_ollama --max-cost 5"
+    tags: ["fast", "local", "analysis"]
+    arguments:
+      - name: input
+        description: "What to analyze"
+        default: "recent changes in this project"
+
+  # Development Workflows
+  - name: "Test Local LLM"
+    description: "Test connection to local LLM server"
+    command: "python -m multiagent.cli.main test-local-llm"
+    tags: ["test", "local", "llm"]
+
+  - name: "Model Benchmarking"
+    description: "Compare different models for a task"
+    command: |
+      echo "Testing with local Ollama..." &&
+      python -m multiagent.cli.main chat "{{task}}" --provider local_ollama --max-cost 0 &&
+      echo "Testing with OpenAI..." &&
+      python -m multiagent.cli.main chat "{{task}}" --provider openai_gpt35 --max-cost 10
+    tags: ["benchmark", "comparison"]
+    arguments:
+      - name: task
+        description: "Task to benchmark"
+        default: "Write a Python function to sort a list"
+
+  # Specialized Tasks
+  - name: "CSV Insights Generator"
+    description: "Generate insights from CSV data (proof of concept)"
+    command: "python -m multiagent.cli.main run \"Analyze {{csv_file}} and provide top 5 insights with visualizations\" --files {{csv_file}} --agent coordinator --budget 60"
+    tags: ["csv", "data", "insights"]
+    arguments:
+      - name: csv_file
+        description: "CSV file to analyze"
+        default: "data/sample.csv"
+
+  - name: "Security Audit"
+    description: "Security audit of code using multiple agents"
+    command: "python -m multiagent.cli.main run \"Perform a comprehensive security audit of {{target}}, identify vulnerabilities and provide remediation steps\" --files {{target}} --budget 120"
+    tags: ["security", "audit"]
+    arguments:
+      - name: target
+        description: "Code or directory to audit"
+        default: "src/"
+
+  - name: "Performance Analysis"
+    description: "Analyze code performance with recommendations"
+    command: "python -m multiagent.cli.main run \"Analyze performance of {{code}} and provide optimization recommendations with benchmarks\" --files {{code}} --agent executor --budget 80"
+    tags: ["performance", "optimization"]
+    arguments:
+      - name: code
+        description: "Code file to analyze"
+        default: "src/multiagent/"
+
+  # MCP Tool Operations
+  - name: "File Operations"
+    description: "Safe file operations using MCP tools"
+    command: "python -m multiagent.cli.main mcp tools"
+    tags: ["mcp", "files", "tools"]
+
+  - name: "Start MCP Servers"
+    description: "Start all enabled MCP servers"
+    command: "python -m multiagent.cli.main mcp start"
+    tags: ["mcp", "start"]
+
+  - name: "Stop MCP Servers"
+    description: "Stop all MCP servers"
+    command: "python -m multiagent.cli.main mcp stop"
+    tags: ["mcp", "stop"]
+
+  # Cost Management
+  - name: "Cost Report"
+    description: "View usage statistics and cost report"
+    command: "python -m multiagent.cli.main status --verbose | grep -A 20 'Usage Statistics'"
+    tags: ["cost", "usage", "report"]
+
+  - name: "Budget-Constrained Task"
+    description: "Run a task with strict budget constraints"
+    command: "python -m multiagent.cli.main run \"{{task}}\" --budget {{budget}} --agent coordinator"
+    tags: ["budget", "cost-aware"]
+    arguments:
+      - name: task
+        description: "Task to perform"
+        default: "Summarize the main points of this project"
+      - name: budget
+        description: "Strict budget in cents"
+        default: "25"
+
+  # Debugging and Troubleshooting
+  - name: "Debug Providers"
+    description: "Debug provider connections and health"
+    command: |
+      echo "=== Provider Status ===" &&
+      python -m multiagent.cli.main providers &&
+      echo -e "\n=== Test Local LLM ===" &&
+      python -m multiagent.cli.main test-local-llm &&
+      echo -e "\n=== MCP Status ===" &&
+      python -m multiagent.cli.main mcp status
+    tags: ["debug", "providers"]
+
+  - name: "System Health Check"
+    description: "Comprehensive system health check"
+    command: |
+      echo "=== System Status ===" &&
+      python -m multiagent.cli.main status --verbose &&
+      echo -e "\n=== Agent Status ===" &&
+      python -m multiagent.cli.main agents list &&
+      echo -e "\n=== MCP Health ===" &&
+      python -m multiagent.cli.main mcp status
+    tags: ["health", "system", "debug"]
+
+  # Workflow Templates
+  - name: "Custom Workflow Template"
+    description: "Template for creating custom multi-agent workflows"
+    command: "python -m multiagent.cli.main run \"{{custom_goal}}\" --agent {{initial_agent}} --files {{input_files}} --budget {{budget}} --max-iterations {{iterations}}"
+    tags: ["template", "custom"]
+    arguments:
+      - name: custom_goal
+        description: "Your custom goal"
+        default: "Customize this workflow for your specific needs"
+      - name: initial_agent
+        description: "Starting agent (coordinator, researcher, executor, reviewer, mcp_toolsmith)"
+        default: "coordinator"
+      - name: input_files
+        description: "Input files (comma-separated)"
+        default: ""
+      - name: budget
+        description: "Budget in cents"
+        default: "100"
+      - name: iterations
+        description: "Maximum iterations"
+        default: "20"
