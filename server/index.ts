@@ -1,6 +1,8 @@
+import 'dotenv/config';
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { governmentDataMonitor } from "./monitoring/GovernmentDataMonitor";
 
 const app = express();
 app.use(express.json());
@@ -65,7 +67,25 @@ app.use((req, res, next) => {
     port,
     host: "0.0.0.0",
     reusePort: true,
-  }, () => {
+  }, async () => {
     log(`serving on port ${port}`);
+    
+    // Start government data monitoring
+    try {
+      await governmentDataMonitor.startMonitoring();
+      log(`🔍 Government Data Integration monitoring active`);
+    } catch (error) {
+      log(`⚠️  Failed to start monitoring: ${error.message}`);
+    }
+  });
+  
+  // Graceful shutdown
+  process.on('SIGINT', () => {
+    log('\n🔴 Shutting down server...');
+    governmentDataMonitor.stopMonitoring();
+    server.close(() => {
+      log('✅ Server closed');
+      process.exit(0);
+    });
   });
 })();

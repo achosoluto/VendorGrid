@@ -22,13 +22,17 @@ export default function ProfileEdit() {
   const [formData, setFormData] = useState({
     companyName: "",
     taxId: "",
+    businessNumber: "",
+    gstHstNumber: "",
     address: "",
     city: "",
     state: "",
     zipCode: "",
+    country: "CA",
     phone: "",
     email: "",
     website: "",
+    legalStructure: "",
     bankName: "",
     accountNumberEncrypted: "",
     routingNumberEncrypted: "",
@@ -48,13 +52,17 @@ export default function ProfileEdit() {
       setFormData({
         companyName: profile.companyName || "",
         taxId: profile.taxId || "",
+        businessNumber: profile.businessNumber || "",
+        gstHstNumber: profile.gstHstNumber || "",
         address: profile.address || "",
         city: profile.city || "",
         state: profile.state || "",
         zipCode: profile.zipCode || "",
+        country: profile.country || "CA",
         phone: profile.phone || "",
         email: profile.email || "",
         website: profile.website || "",
+        legalStructure: profile.legalStructure || "",
         bankName: profile.bankName || "",
         accountNumberEncrypted: profile.accountNumberEncrypted || "",
         routingNumberEncrypted: profile.routingNumberEncrypted || "",
@@ -237,31 +245,91 @@ export default function ProfileEdit() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="grid gap-6 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="company-name">Company Name *</Label>
-                  <Input
-                    id="company-name"
-                    value={formData.companyName}
-                    onChange={(e) => updateField("companyName", e.target.value)}
-                    data-testid="input-company-name"
-                  />
+              <div className="space-y-6">
+                <div className="grid gap-6 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="company-name">Company Name *</Label>
+                    <Input
+                      id="company-name"
+                      value={formData.companyName}
+                      onChange={(e) => updateField("companyName", e.target.value)}
+                      data-testid="input-company-name"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="country">Country *</Label>
+                    <select
+                      id="country"
+                      value={formData.country}
+                      onChange={(e) => updateField("country", e.target.value)}
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                      data-testid="select-country"
+                      disabled={!isCreating}
+                    >
+                      <option value="CA">Canada</option>
+                      <option value="US">United States</option>
+                    </select>
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="tax-id">Tax ID (EIN) *</Label>
-                  <Input
-                    id="tax-id"
-                    value={formData.taxId}
-                    onChange={(e) => updateField("taxId", e.target.value)}
-                    placeholder="XX-XXXXXXX"
-                    className="font-mono"
-                    data-testid="input-tax-id"
-                    disabled={!isCreating}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {isCreating ? 'This will be your unique identifier' : 'Cannot be changed after verification'}
-                  </p>
+
+                <div className="grid gap-6 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="tax-id">
+                      {formData.country === 'CA' ? 'Business Number (BN) *' : 'Tax ID (EIN) *'}
+                    </Label>
+                    <Input
+                      id="tax-id"
+                      value={formData.taxId}
+                      onChange={(e) => updateField("taxId", e.target.value)}
+                      placeholder={formData.country === 'CA' ? '123456789' : 'XX-XXXXXXX'}
+                      className="font-mono"
+                      data-testid="input-tax-id"
+                      disabled={!isCreating}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {formData.country === 'CA' 
+                        ? '9-digit Canadian Business Number' 
+                        : 'US Employer Identification Number'}
+                    </p>
+                  </div>
+                  {formData.country === 'CA' && (
+                    <div className="space-y-2">
+                      <Label htmlFor="gst-hst">GST/HST Number</Label>
+                      <Input
+                        id="gst-hst"
+                        value={formData.gstHstNumber}
+                        onChange={(e) => updateField("gstHstNumber", e.target.value)}
+                        placeholder="123456789RT0001"
+                        className="font-mono"
+                        data-testid="input-gst-hst"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        15-character GST/HST registration number
+                      </p>
+                    </div>
+                  )}
                 </div>
+
+                {formData.country === 'CA' && (
+                  <div className="space-y-2">
+                    <Label htmlFor="legal-structure">Legal Structure</Label>
+                    <select
+                      id="legal-structure"
+                      value={formData.legalStructure}
+                      onChange={(e) => updateField("legalStructure", e.target.value)}
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                      data-testid="select-legal-structure"
+                    >
+                      <option value="">Select legal structure</option>
+                      <option value="Federal Corporation">Federal Corporation</option>
+                      <option value="Provincial Corporation">Provincial Corporation</option>
+                      <option value="Partnership">Partnership</option>
+                      <option value="Sole Proprietorship">Sole Proprietorship</option>
+                      <option value="Limited Partnership">Limited Partnership</option>
+                      <option value="Non-profit Corporation">Non-profit Corporation</option>
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -285,22 +353,59 @@ export default function ProfileEdit() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="state">State *</Label>
-                  <Input
-                    id="state"
-                    value={formData.state}
-                    onChange={(e) => updateField("state", e.target.value)}
-                    data-testid="input-state"
-                  />
+                  <Label htmlFor="state">
+                    {formData.country === 'CA' ? 'Province/Territory *' : 'State *'}
+                  </Label>
+                  {formData.country === 'CA' ? (
+                    <select
+                      id="state"
+                      value={formData.state}
+                      onChange={(e) => updateField("state", e.target.value)}
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                      data-testid="select-province"
+                    >
+                      <option value="">Select province</option>
+                      <option value="Alberta">Alberta</option>
+                      <option value="British Columbia">British Columbia</option>
+                      <option value="Manitoba">Manitoba</option>
+                      <option value="New Brunswick">New Brunswick</option>
+                      <option value="Newfoundland and Labrador">Newfoundland and Labrador</option>
+                      <option value="Northwest Territories">Northwest Territories</option>
+                      <option value="Nova Scotia">Nova Scotia</option>
+                      <option value="Nunavut">Nunavut</option>
+                      <option value="Ontario">Ontario</option>
+                      <option value="Prince Edward Island">Prince Edward Island</option>
+                      <option value="Quebec">Quebec</option>
+                      <option value="Saskatchewan">Saskatchewan</option>
+                      <option value="Yukon">Yukon</option>
+                    </select>
+                  ) : (
+                    <Input
+                      id="state"
+                      value={formData.state}
+                      onChange={(e) => updateField("state", e.target.value)}
+                      data-testid="input-state"
+                      placeholder="State abbreviation (e.g., CA, NY)"
+                    />
+                  )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="zip">ZIP Code *</Label>
+                  <Label htmlFor="zip">
+                    {formData.country === 'CA' ? 'Postal Code *' : 'ZIP Code *'}
+                  </Label>
                   <Input
                     id="zip"
                     value={formData.zipCode}
                     onChange={(e) => updateField("zipCode", e.target.value)}
+                    placeholder={formData.country === 'CA' ? 'A1A 1A1' : '12345'}
+                    className="font-mono"
                     data-testid="input-zip"
                   />
+                  {formData.country === 'CA' && (
+                    <p className="text-xs text-muted-foreground">
+                      Canadian postal code format: A1A 1A1
+                    </p>
+                  )}
                 </div>
               </div>
             </CardContent>

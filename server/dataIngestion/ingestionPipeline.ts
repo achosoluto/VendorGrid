@@ -146,42 +146,33 @@ export class CanadianDataIngestionPipeline {
 
     // Create a "stub" vendor profile that can be claimed later
     const vendorProfile: InsertVendorProfile = {
-      userId: 'system', // Special system user for unclaimed profiles
+      userId: null, // No user attached - this is a public business record
       companyName: business.companyName.trim(),
       taxId: business.businessNumber.trim(),
+      businessNumber: business.businessNumber.trim(), // Canadian Business Number
       address: business.address?.trim() || 'Address not available',
       city: business.city?.trim() || 'Unknown',
-      state: business.province?.trim() || 'Unknown',
-      zipCode: business.postalCode?.trim() || 'Unknown',
+      state: business.province?.trim() || 'Unknown', // Province for Canadian businesses
+      zipCode: this.formatPostalCode(business.postalCode?.trim() || ''),
+      country: 'CA', // Canadian businesses
       phone: business.phone?.trim() || 'Phone not available',
       email: business.email?.trim() || 'email@example.com', // Placeholder
       website: business.website?.trim() || null,
-      verificationStatus: 'unverified'
+      dataSource: sourceName.toLowerCase().replace(/\s+/g, '_'),
+      verificationStatus: 'unverified',
+      isActive: true
     };
 
     const profile = await storage.createVendorProfile(vendorProfile);
 
-    // Create data provenance entries
-    const provenanceEntries: InsertDataProvenance[] = [
-      {
-        vendorProfileId: profile.id,
-        fieldName: 'companyName',
-        source: sourceName,
-        method: 'Government Registry Import'
-      },
-      {
-        vendorProfileId: profile.id,
-        fieldName: 'taxId',
-        source: sourceName,
-        method: 'Government Registry Import'
-      },
-      {
-        vendorProfileId: profile.id,
-        fieldName: 'address',
-        source: sourceName,
-        method: 'Government Registry Import'
-      }
-    ];
+    // Create data provenance entries for all imported fields
+    const provenanceFields = ['companyName', 'taxId', 'businessNumber', 'address', 'city', 'state', 'zipCode', 'country'];
+    const provenanceEntries: InsertDataProvenance[] = provenanceFields.map(fieldName => ({
+      vendorProfileId: profile.id,
+      fieldName,
+      source: sourceName,
+      method: 'Government Registry Import'
+    }));
 
     for (const entry of provenanceEntries) {
       await storage.createDataProvenance(entry);
@@ -208,5 +199,21 @@ export class CanadianDataIngestionPipeline {
     this.rateLimiters.set(sourceName, limiter);
     
     return true;
+  }
+
+  private formatPostalCode(postalCode: string): string {
+    if (!postalCode) return 'Unknown';
+    
+    // Remove all spaces and convert to uppercase
+    const cleaned = postalCode.replace(/\s/g, '').toUpperCase();
+    
+    // Check if it's a Canadian postal code (A1A1A1 format)
+    if (/^[A-Z]\d[A-Z]\d[A-Z]\d$/.test(cleaned)) {
+      // Format as A1A 1A1
+      return `${cleaned.slice(0, 3)} ${cleaned.slice(3)}`;
+    }
+    
+    // Return as-is if not recognizable format
+    return postalCode;
   }
 }

@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { relations } from 'drizzle-orm';
 import {
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -37,20 +38,42 @@ export const users = pgTable("users", {
 // Vendor profiles table
 export const vendorProfiles = pgTable("vendor_profiles", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  userId: varchar("user_id").references(() => users.id, { onDelete: 'cascade' }), // Made optional for data ingestion
   companyName: text("company_name").notNull(),
-  taxId: text("tax_id").notNull().unique(),
+  
+  // Tax/Business Identifiers
+  taxId: text("tax_id").notNull().unique(), // Primary tax ID (can be US EIN or Canadian BN)
+  businessNumber: text("business_number"), // Canadian Business Number (9 digits)
+  gstHstNumber: text("gst_hst_number"), // Canadian GST/HST registration number
+  
+  // Address Information
   address: text("address").notNull(),
   city: text("city").notNull(),
-  state: text("state").notNull(),
-  zipCode: text("zip_code").notNull(),
+  state: text("state").notNull(), // Can be US state or Canadian province
+  zipCode: text("zip_code").notNull(), // Can be US ZIP or Canadian postal code
+  country: text("country").notNull().default('CA'), // Country code (CA for Canada, US for United States)
+  
+  // Contact Information
   phone: text("phone").notNull(),
   email: text("email").notNull(),
   website: text("website"),
+  
+  // Business Information
+  legalStructure: varchar("legal_structure", { length: 50 }), // Corporation, Partnership, etc.
+  industryCode: varchar("industry_code", { length: 10 }), // NAICS code
+  industryDescription: text("industry_description"),
+  
+  // Banking Information (encrypted)
   bankName: text("bank_name"),
   accountNumberEncrypted: text("account_number_encrypted"),
-  routingNumberEncrypted: text("routing_number_encrypted"),
+  routingNumberEncrypted: text("routing_number_encrypted"), // US routing or Canadian transit number
+  
+  // Status and Metadata
   verificationStatus: varchar("verification_status", { length: 20 }).notNull().default('unverified'),
+  dataSource: text("data_source").default('manual'), // manual, government_registry, api_import, etc.
+  isActive: boolean("is_active").notNull().default(true),
+  
+  // Timestamps
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -90,6 +113,36 @@ export const dataProvenance = pgTable("data_provenance", {
   timestamp: timestamp("timestamp").notNull().defaultNow(),
 });
 
+// Vendor claim tokens for secure profile claiming
+export const claimTokens = pgTable("claim_tokens", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  vendorProfileId: varchar("vendor_profile_id").notNull().references(() => vendorProfiles.id, { onDelete: 'cascade' }),
+  token: varchar("token").notNull().unique(),
+  email: text("email").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  claimedAt: timestamp("claimed_at"),
+  claimedByUserId: varchar("claimed_by_user_id").references(() => users.id),
+  attempts: integer("attempts").notNull().default(0),
+  maxAttempts: integer("max_attempts").notNull().default(3),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Vendor verification requests and status tracking
+export const verificationRequests = pgTable("verification_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  vendorProfileId: varchar("vendor_profile_id").notNull().references(() => vendorProfiles.id, { onDelete: 'cascade' }),
+  requestType: varchar("request_type", { length: 50 }).notNull(), // email, phone, address, tax_id, etc.
+  status: varchar("status", { length: 20 }).notNull().default('pending'), // pending, in_progress, verified, failed
+  verificationMethod: varchar("verification_method", { length: 50 }), // email_token, sms_code, ai_agent, manual_review
+  verificationData: jsonb("verification_data"), // Flexible storage for verification details
+  verifiedAt: timestamp("verified_at"),
+  failureReason: text("failure_reason"),
+  retryCount: integer("retry_count").notNull().default(0),
+  maxRetries: integer("max_retries").notNull().default(3),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ one }) => ({
   vendorProfile: one(vendorProfiles, {
@@ -106,6 +159,8 @@ export const vendorProfilesRelations = relations(vendorProfiles, ({ one, many })
   auditLogs: many(auditLogs),
   accessLogs: many(accessLogs),
   provenance: many(dataProvenance),
+  claimTokens: many(claimTokens),
+  verificationRequests: many(verificationRequests),
 }));
 
 export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
@@ -129,12 +184,44 @@ export const dataProvenanceRelations = relations(dataProvenance, ({ one }) => ({
   }),
 }));
 
+export const claimTokensRelations = relations(claimTokens, ({ one }) => ({
+  vendorProfile: one(vendorProfiles, {
+    fields: [claimTokens.vendorProfileId],
+    references: [vendorProfiles.id],
+  }),
+  claimedByUser: one(users, {
+    fields: [claimTokens.claimedByUserId],
+    references: [users.id],
+  }),
+}));
+
+export const verificationRequestsRelations = relations(verificationRequests, ({ one }) => ({
+  vendorProfile: one(vendorProfiles, {
+    fields: [verificationRequests.vendorProfileId],
+    references: [vendorProfiles.id],
+  }),
+}));
+
 // Zod schemas
 export const insertVendorProfileSchema = createInsertSchema(vendorProfiles).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
   verificationStatus: true,
+  dataSource: true,
+}).extend({
+  // Custom validation for Canadian postal codes and business numbers
+  zipCode: z.string().refine((val) => {
+    // Accept both US ZIP (12345 or 12345-6789) and Canadian postal code (A1A 1A1)
+    const usZip = /^\d{5}(-\d{4})?$/;
+    const canadianPostal = /^[A-Za-z]\d[A-Za-z] \d[A-Za-z]\d$/;
+    return usZip.test(val) || canadianPostal.test(val);
+  }, "Invalid postal/ZIP code format"),
+  businessNumber: z.string().optional().refine((val) => {
+    // Canadian Business Number should be 9 digits
+    return !val || /^\d{9}$/.test(val);
+  }, "Business Number must be 9 digits"),
+  country: z.enum(['CA', 'US']).default('CA'),
 });
 
 export const updateVendorProfileSchema = insertVendorProfileSchema.omit({ userId: true }).partial();
@@ -154,6 +241,17 @@ export const insertDataProvenanceSchema = createInsertSchema(dataProvenance).omi
   timestamp: true,
 });
 
+export const insertClaimTokenSchema = createInsertSchema(claimTokens).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertVerificationRequestSchema = createInsertSchema(verificationRequests).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -166,3 +264,7 @@ export type AccessLog = typeof accessLogs.$inferSelect;
 export type InsertAccessLog = z.infer<typeof insertAccessLogSchema>;
 export type DataProvenance = typeof dataProvenance.$inferSelect;
 export type InsertDataProvenance = z.infer<typeof insertDataProvenanceSchema>;
+export type ClaimToken = typeof claimTokens.$inferSelect;
+export type InsertClaimToken = z.infer<typeof insertClaimTokenSchema>;
+export type VerificationRequest = typeof verificationRequests.$inferSelect;
+export type InsertVerificationRequest = z.infer<typeof insertVerificationRequestSchema>;
