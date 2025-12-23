@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "http://localhost:6789",
+      "args": []
+    }
+  }
+}

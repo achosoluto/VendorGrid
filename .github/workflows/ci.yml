@@ -1,0 +1,244 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  schedule:
+    # Run daily at 2 AM UTC for comprehensive testing
+    - cron: '0 2 * * *'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: [3.8, 3.9, "3.10", "3.11"]
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install -r requirements-dev.txt
+
+    - name: Run linting
+      run: |
+        flake8 src/ tests/ --count --select=E9,F63,F7,F82 --show-source --statistics
+        flake8 src/ tests/ --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+
+    - name: Run type checking
+      run: |
+        mypy src/ --ignore-missing-imports
+
+    - name: Run unit tests
+      run: |
+        pytest tests/ -v --cov=src/ --cov-report=xml --cov-report=html --cov-fail-under=80
+
+    - name: Run integration tests
+      run: |
+        pytest tests/ -v -k "integration" --cov-append --cov-report=xml
+
+    - name: Run performance tests
+      run: |
+        pytest tests/ -v -k "performance" --durations=10
+
+    - name: Upload coverage reports
+      uses: codecov/codecov-action@v3
+      with:
+        file: ./coverage.xml
+        flags: unittests
+        name: codecov-umbrella
+
+  error-recovery-tests:
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+        pip install -r requirements-dev.txt
+
+    - name: Run error recovery tests
+      run: |
+        pytest tests/test_error_recovery.py -v --tb=short
+
+    - name: Run chaos engineering tests
+      run: |
+        pytest tests/ -v -k "chaos or error_injection" --tb=short
+
+  load-tests:
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+        pip install -r requirements-dev.txt
+        pip install psutil  # For performance monitoring
+
+    - name: Run load tests
+      run: |
+        pytest tests/test_performance_load.py -v --tb=short --durations=0
+
+    - name: Run stress tests
+      run: |
+        pytest tests/ -v -k "stress" --tb=short
+
+  security-tests:
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+        pip install -r requirements-dev.txt
+        pip install bandit safety
+
+    - name: Run security scanning
+      run: |
+        bandit -r src/ -f json -o security-report.json
+        safety check --json > safety-report.json
+
+    - name: Upload security reports
+      uses: actions/upload-artifact@v3
+      with:
+        name: security-reports
+        path: |
+          security-report.json
+          safety-report.json
+
+  deploy-staging:
+    runs-on: ubuntu-latest
+    needs: [test, error-recovery-tests, load-tests, security-tests]
+    if: github.ref == 'refs/heads/develop'
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+        pip install build twine
+
+    - name: Build package
+      run: |
+        python -m build
+
+    - name: Publish to TestPyPI
+      env:
+        TWINE_USERNAME: __token__
+        TWINE_PASSWORD: ${{ secrets.TEST_PYPI_API_TOKEN }}
+      run: |
+        twine upload --repository testpypi dist/*
+
+  deploy-production:
+    runs-on: ubuntu-latest
+    needs: [test, error-recovery-tests, load-tests, security-tests]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+        pip install build twine
+
+    - name: Build package
+      run: |
+        python -m build
+
+    - name: Publish to PyPI
+      env:
+        TWINE_USERNAME: __token__
+        TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+      run: |
+        twine upload dist/*
+
+  nightly-performance-baseline:
+    runs-on: ubuntu-latest
+    if: github.event.schedule == '0 2 * * *'
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+        pip install -r requirements-dev.txt
+        pip install psutil
+
+    - name: Run performance baseline tests
+      run: |
+        pytest tests/test_performance_load.py::TestPerformanceUnderLoad -v --tb=short --benchmark-json=performance-baseline.json
+
+    - name: Upload performance baseline
+      uses: actions/upload-artifact@v3
+      with:
+        name: performance-baseline
+        path: performance-baseline.json
+
+    - name: Compare against previous baseline
+      run: |
+        # This would compare current performance against stored baseline
+        # and alert if performance regressions are detected
+        echo "Performance baseline updated"
+
+  cleanup:
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [test, error-recovery-tests, load-tests, security-tests]
+
+    steps:
+    - name: Cleanup workflow artifacts
+      run: |
+        # Clean up any temporary files or artifacts
+        echo "Cleanup completed"
