@@ -1,0 +1,5 @@
+{
+  "name": "Cerebro",
+  "description": "A Unified AI Dashboard and Linux system tool for monitoring VRAM, managing local models, and visualizing continuous learning streams.",
+  "requestFramePermissions": []
+}

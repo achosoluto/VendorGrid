@@ -1,5 +1,4 @@
-
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useFileReader } from '../hooks/useFileReader';
 
 interface LandingProps {
@@ -10,15 +9,42 @@ interface LandingProps {
 const Landing: React.FC<LandingProps> = ({ onUpload, isProcessing }) => {
   const [targetLang, setTargetLang] = useState('Korean');
   const [dragActive, setDragActive] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { readFile, isReading } = useFileReader({
-    onLoad: (content, file) => onUpload(file.name, content, targetLang),
+  const { readFile, isReading, error } = useFileReader({
+    onLoad: (content, file) => {
+      onUpload(file.name, content, targetLang);
+    },
   });
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      readFile(e.target.files[0]);
+      const file = e.target.files[0];
+      readFile(file);
+      
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragActive(false);
+    
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      const file = e.dataTransfer.files[0];
+      readFile(file);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragActive(true);
+  };
+
+  const handleDragLeave = () => {
+    setDragActive(false);
   };
 
   return (
@@ -43,8 +69,8 @@ const Landing: React.FC<LandingProps> = ({ onUpload, isProcessing }) => {
                 key={lang}
                 onClick={() => setTargetLang(lang)}
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                  targetLang === lang 
-                    ? 'bg-indigo-600 text-white shadow-md' 
+                  targetLang === lang
+                    ? 'bg-indigo-600 text-white shadow-md'
                     : 'bg-gray-50 dark:bg-slate-800 text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-700'
                 }`}
               >
@@ -54,20 +80,22 @@ const Landing: React.FC<LandingProps> = ({ onUpload, isProcessing }) => {
           </div>
         </div>
 
-        <div 
+        <div
           className={`p-12 transition-all duration-300 ${
-            dragActive 
-              ? 'bg-indigo-50 dark:bg-indigo-900/10 border-2 border-dashed border-indigo-400' 
+            dragActive
+              ? 'bg-indigo-50 dark:bg-indigo-900/10 border-2 border-dashed border-indigo-400'
               : 'bg-white dark:bg-slate-900'
           }`}
-          onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
-          onDragLeave={() => setDragActive(false)}
-          onDrop={(e) => { e.preventDefault(); setDragActive(false); }}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
         >
-          {isProcessing ? (
+          {isProcessing || isReading ? (
             <div className="flex flex-col items-center py-8">
               <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mb-4"></div>
-              <p className="text-indigo-600 dark:text-indigo-400 font-medium">Scanning text for terminology...</p>
+              <p className="text-indigo-600 dark:text-indigo-400 font-medium">
+                {isReading ? 'Reading file...' : 'Scanning text for terminology...'}
+              </p>
             </div>
           ) : (
             <div className="flex flex-col items-center">
@@ -78,11 +106,23 @@ const Landing: React.FC<LandingProps> = ({ onUpload, isProcessing }) => {
               </div>
               <p className="text-xl font-semibold text-gray-900 dark:text-white mb-2">Drag and drop your text file</p>
               <p className="text-gray-500 dark:text-slate-400 mb-8">Currently supports .txt and .md files</p>
-              
+
               <label className="cursor-pointer bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 hover:border-indigo-600 dark:hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 px-6 py-2.5 rounded-lg font-semibold transition-colors shadow-sm text-gray-700 dark:text-slate-300">
                 Browse Files
-                <input type="file" className="hidden" accept=".txt,.md" onChange={handleFileChange} />
+                <input 
+                  ref={fileInputRef}
+                  type="file" 
+                  className="sr-only" 
+                  accept=".txt,.md" 
+                  onChange={handleFileChange} 
+                />
               </label>
+              
+              {error && (
+                <p className="mt-4 text-red-500 text-sm font-medium">
+                  Error: {error.message}
+                </p>
+              )}
             </div>
           )}
         </div>

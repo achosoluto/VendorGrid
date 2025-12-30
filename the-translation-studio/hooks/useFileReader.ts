@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 
 interface UseFileReaderOptions {
   onLoad?: (content: string, file: File) => void;
@@ -7,6 +7,11 @@ interface UseFileReaderOptions {
 export function useFileReader(options: UseFileReaderOptions = {}) {
   const [isReading, setIsReading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  
+  const optionsRef = useRef(options);
+  useEffect(() => {
+    optionsRef.current = options;
+  }, [options]);
 
   const readFile = useCallback((file: File) => {
     setIsReading(true);
@@ -16,7 +21,7 @@ export function useFileReader(options: UseFileReaderOptions = {}) {
     
     reader.onload = (event) => {
       const content = event.target?.result as string;
-      options.onLoad?.(content, file);
+      optionsRef.current.onLoad?.(content, file);
       setIsReading(false);
     };
 
@@ -26,7 +31,7 @@ export function useFileReader(options: UseFileReaderOptions = {}) {
     };
 
     reader.readAsText(file);
-  }, [options]);
+  }, []);
 
   return { readFile, isReading, error };
 }

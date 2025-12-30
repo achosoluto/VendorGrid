@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { Chapter } from '../types';
+import CacheStats from './CacheStats';
 
 interface DashboardProps {
   chapters: Chapter[];
@@ -57,6 +58,10 @@ const Dashboard: React.FC<DashboardProps> = ({ chapters, onTranslateAll, onRevie
             <div className="text-xs text-gray-400 dark:text-slate-500 uppercase font-bold tracking-wider">Done</div>
           </div>
         </div>
+      </div>
+
+      <div className="mb-10">
+        <CacheStats />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
