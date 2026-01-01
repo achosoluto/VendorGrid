@@ -58,7 +58,7 @@ const KnowledgeBase: React.FC = () => {
     <div className="flex h-full w-full bg-cerebro-bg relative overflow-hidden text-cerebro-text font-sans">
 
       {/* 1. INFERENCE HUD */}
-      <div className="absolute top-0 left-0 right-0 h-10 bg-cerebro-surface/80 border-b border-cerebro-border backdrop-blur-md z-20 flex items-center px-6 overflow-hidden">
+      <div className="absolute top-0 left-0 right-0 h-10 bg-cerebro-surface/80 border-b cerebro-border backdrop-blur-md z-20 flex items-center px-6 overflow-hidden">
         <div className="flex items-center gap-4 mr-6 shrink-0">
           <div className="flex items-center gap-2">
             <Activity size={14} className="text-purple-400 animate-pulse" />
@@ -136,10 +136,10 @@ const KnowledgeBase: React.FC = () => {
                   <div className={`absolute w-12 h-12 bg-white/5 rounded-full blur-xl opacity-0 group-hover:opacity-100 transition-opacity`} />
                 </div>
 
-                <div className={`absolute top-6 left-1/2 -translate-x-1/2 px-2 py-1 bg-cerebro-surface/90 border border-cerebro-border rounded text-[10px] font-mono whitespace-nowrap transition-all shadow-xl ${isHovered || (searchQuery && isVisible) ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
+                <div className={`absolute top-6 left-1/2 -translate-x-1/2 px-2 py-1 bg-cerebro-surface/90 border border-cerebro-border rounded text-[10px] font-mono whitespace-nowrap transition-all shadow-xl flex items-center gap-1 ${isHovered || (searchQuery && isVisible) ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
                   }`}>
                   {node.label.toUpperCase()} <span className="text-purple-400 ml-1">{(node.weight * 100).toFixed(0)}%</span>
-                  {node.isSimulated && <span className="ml-1 text-amber-500/50">[S]</span>}
+                  {node.isSimulated && <MockBadge label="S" />}
                 </div>
               </div>
             );
@@ -152,6 +152,7 @@ const KnowledgeBase: React.FC = () => {
         <div>
           <h3 className="text-xs font-mono font-bold uppercase tracking-[0.3em] text-cerebro-dim mb-6 flex items-center gap-2">
             <Layers size={14} className="text-purple-400" /> Semantic Health
+            <MockBadge label="SIM" />
           </h3>
 
           <div className="space-y-6">
