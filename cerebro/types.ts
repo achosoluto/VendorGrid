@@ -7,6 +7,8 @@ export interface SystemStats {
   activeModel: string | null;
   timestamp: number;
   isSimulated?: boolean;
+  driveStatus?: 'Mounted' | 'Unmounted' | 'Scanning';
+  fileCount?: number;
 }
 
 export interface OllamaModel {
@@ -61,5 +63,49 @@ export enum AppView {
   CHAT = 'CHAT',
   MODELS = 'MODELS',
   DRIVE = 'DRIVE',
-  KNOWLEDGE = 'KNOWLEDGE'
+  KNOWLEDGE = 'KNOWLEDGE',
+  DIAGNOSTICS = 'DIAGNOSTICS'
+}
+
+// --- Omni-Drive Types ---
+
+export interface Substrate {
+  id?: number;
+  name: string;
+  handle: FileSystemDirectoryHandle;
+  lastSynced: number;
+}
+
+export interface FileEntry {
+  id?: number;
+  substrateId: number;
+  name: string;
+  path: string;
+  lastModified: number;
+  size: number;
+  type: string; // mime type or extension
+  indexed: boolean;
+}
+
+export interface FileContent {
+  fileId: number;
+  content: string;
+}
+
+export interface RAGSource {
+  title: string;
+  text: string;
+  score?: number;
+}
+
+export interface Message {
+  id: string;
+  role: 'user' | 'model';
+  text: string;
+  timestamp: Date;
+  isStreaming?: boolean;
+  sources?: RAGSource[];
+  feedback?: 'up' | 'down';
+  type?: 'standard' | 'research';
+  isResearching?: boolean;
 }

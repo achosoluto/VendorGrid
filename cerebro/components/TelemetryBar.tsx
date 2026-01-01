@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, Zap, HardDrive, Cpu } from 'lucide-react';
+import { Activity, Zap, HardDrive, Cpu, Database } from 'lucide-react';
 import { SystemStats } from '../types';
 import MockBadge from './MockBadge';
 
@@ -21,6 +21,18 @@ const TelemetryBar: React.FC<TelemetryBarProps> = ({ stats }) => {
       </div>
 
       <div className="flex items-center gap-8 text-sm font-mono-numbers">
+        {/* Omni-Drive Status */}
+        <div className="flex items-center gap-3 border-r border-cerebro-border pr-8">
+            <Database size={16} className={stats.driveStatus === 'Mounted' ? 'text-purple-400' : 'text-gray-600'} />
+            <div className="flex flex-col">
+              <span className="text-[10px] text-cerebro-dim uppercase tracking-tighter">Omni-Drive</span>
+              <span className="font-bold text-cerebro-text text-xs">
+                {stats.driveStatus || 'Unmounted'} 
+                {stats.fileCount !== undefined && <span className="text-purple-400 ml-1">[{stats.fileCount}]</span>}
+              </span>
+            </div>
+        </div>
+
         {/* VRAM Metric */}
         <div className="flex flex-col w-48">
           <div className="flex justify-between text-xs text-cerebro-dim mb-1 uppercase tracking-wider">
@@ -40,28 +52,22 @@ const TelemetryBar: React.FC<TelemetryBarProps> = ({ stats }) => {
         {/* Power Metric */}
         <div className="flex items-center gap-3 border-l border-cerebro-border pl-6">
             <Zap size={16} className="text-yellow-500" />
-            <div>
-                <div className="text-xs text-cerebro-dim uppercase">GPU Power</div>
-                <div className="font-bold text-cerebro-text">{stats.gpuPower} W</div>
-            </div>
+            <span className="text-xs text-cerebro-dim uppercase">GPU Power</span>
+            <span className="font-bold text-cerebro-text">{stats.gpuPower} W</span>
         </div>
 
         {/* Temp Metric */}
         <div className="flex items-center gap-3 border-l border-cerebro-border pl-6">
             <Activity size={16} className="text-red-400" />
-            <div>
-                <div className="text-xs text-cerebro-dim uppercase">Core Temp</div>
-                <div className="font-bold text-cerebro-text">{stats.gpuTemp}°C</div>
-            </div>
+            <span className="text-xs text-cerebro-dim uppercase">Core Temp</span>
+            <span className="font-bold text-cerebro-text">{stats.gpuTemp}°C</span>
         </div>
 
         {/* Active Model */}
         <div className="flex items-center gap-3 border-l border-cerebro-border pl-6">
             <Cpu size={16} className="text-blue-400" />
-            <div>
-                <div className="text-xs text-cerebro-dim uppercase">Active Model</div>
-                <div className="font-bold text-blue-400 truncate max-w-[150px]">{stats.activeModel || 'Idle'}</div>
-            </div>
+            <span className="text-xs text-cerebro-dim uppercase">Active Model</span>
+            <span className="font-bold text-blue-400 truncate max-w-[150px]">{stats.activeModel || 'Idle'}</span>
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { GeminiService } from "./gemini";
 import { OpenAIService } from "./openai";
+import { LMStudioService } from "./lmstudio";
 import { LLMService } from "./types";
 
 export function getLLMService(modelId: string | null): LLMService {
@@ -12,6 +13,13 @@ export function getLLMService(modelId: string | null): LLMService {
     return new GeminiService(geminiKey);
   }
 
-  // Default to OpenAI/LM Studio
+  // Check if LM Studio is explicitly intended (e.g. via local IP or proxy)
+  if (openaiBaseUrl?.includes("172.16.0.46") || openaiBaseUrl?.includes("/lmstudio-api")) {
+    return new LMStudioService();
+  }
+
+  // Default to OpenAI/LM Studio (standard OpenAI adapter)
   return new OpenAIService(openaiKey, openaiBaseUrl, openaiModel);
 }
+
+export { LMStudioService };

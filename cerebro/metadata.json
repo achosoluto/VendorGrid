@@ -1,5 +1,5 @@
 {
   "name": "Cerebro",
-  "description": "A Unified AI Dashboard and Linux system tool for monitoring VRAM, managing local models, and visualizing continuous learning streams.",
+  "description": "A Unified AI Command Center for orchestrating local (LM Studio) and cloud (Gemini) substrates, featuring polymathic reasoning and real-time telemetry.",
   "requestFramePermissions": []
 }

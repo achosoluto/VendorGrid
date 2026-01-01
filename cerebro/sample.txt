@@ -1,0 +1,1 @@
+This is a test document for PDF parsing. It contains some sample text to verify that the parser correctly extracts content from PDF files.

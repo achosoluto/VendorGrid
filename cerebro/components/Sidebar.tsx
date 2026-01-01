@@ -4,8 +4,9 @@ import {
   MessageSquare, 
   Database, 
   HardDrive, 
-  Settings, 
-  Cloud
+  Settings,
+  Cloud,
+  Zap
 } from 'lucide-react';
 import { AppView } from '../types';
 
@@ -21,6 +22,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, setView }) => {
     { id: AppView.KNOWLEDGE, label: 'Knowledge Base', icon: Database },
     { id: AppView.MODELS, label: 'Model Library', icon: HardDrive },
     { id: AppView.DRIVE, label: 'Drive Sync', icon: Cloud },
+    { id: AppView.DIAGNOSTICS, label: 'Diagnostics', icon: Zap },
   ];
 
   return (

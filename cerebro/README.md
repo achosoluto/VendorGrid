@@ -14,51 +14,65 @@
 ### 1. System Telemetry & Resource Monitoring
 *   **Real-time Metrics**: Tracks **VRAM Usage**, **GPU Power Draw**, and **Core Temperatures** with precise, tabular-numeral typography.
 *   **Visibility-Aware Throttling**: The dashboard acts as a responsible citizen of your OS. It automatically pauses polling and high-frequency rendering (like the Brain Stream generation) when the tab is hidden or minimized to conserve CPU cycles and battery life.
+*   **Optimized DOM Structure**: Flattened structure for improved performance and readability.
 
 ### 2. Neural Interface (Chat)
-*   **Polyglot Architecture**: Powered by a **Polyglot Adapter Pattern**, Cerebro can seamlessly switch between **OpenAI** (default) and **Google Gemini** models.
-*   **Persistent Context**: Conversation history is automatically synced to local storage (`localStorage`). A browser refresh does not wipe the memory of "Cerebro Prime."
-*   **System-Aware Persona**: The AI is aware of the simulated hardware state and responds with an analytical, interdisciplinary personality suited for complex problem solving.
-*   **Streaming Responses**: Real-time text streaming with terminal-style cursors.
+*   **Polymathic Reasoning**: Powered by a **Polyglot Adapter**, Cerebro synthesizes insights from a core intellectual library (Chomsky, Feynman, Hitchens, Pinker, Russell) combined with the **DHH Pragmatic Architect** and **Prompt Engineering Specialist** personas.
+*   **Persistent Context**: Conversation history is automatically synced to `localStorage`. A browser refresh does not wipe the memory of "Cerebro Prime."
+*   **System-Aware Persona**: The AI is aware of real-time telemetry (VRAM, GPU Power, Active Model) and adapts its reasoning accordingly.
+*   **Streaming Responses**: Real-time terminal-style output with formatting for Markdown, lists, and bold highlights.
+*   **Enhanced Focus Management**: Native autoFocus and scroll-into-view hooks ensure seamless interaction.
+*   **Simplified UI**: Streamlined send button with icon-only design and safety-focused opacity on context purge controls.
 
 ### 3. Knowledge Base Constellation
-*   **Semantic Graph**: A mesmerizing SVG visualization of knowledge nodes and their weighted connections.
-*   **Query Semantic Connections**: A high-frequency filter that acts as a "Semantic Spotlight."
-*   **Memetic Drift**: A visualization of how core concepts (e.g., "Post-Humanism") evolve in statistical weight over time.
+*   **Semantic Graph**: A mesmerizing SVG visualization showing the connections between core panel members and active research nodes.
+*   **Semantic Spotlight**: Instantly dims non-relevant nodes and highlights matching concepts during search.
+*   **Memetic Drift**: Visualization of how core concepts evolve in statistical weight over time.
+*   **Collision Avoidance**: Heuristic positioning prevents label overlap for better clarity.
+*   **Entry Animations**: CSS-only animations using Tailwind for smooth visual transitions.
 
 ### 4. Brain Stream
-*   A continuous feed of "autonomous thoughts" and learning events.
-*   Categorizes inputs from **Web**, **Local**, and **Cloud** sources with specific visual signatures for different domains.
+*   A continuous feed of autonomous "thoughts" and learning events categorized from **Web**, **Local**, and **Cloud** sources.
 
 ### 5. Local Model Management
-*   A stylized interface for managing local LLM processes (e.g., LM Studio, Ollama).
-*   Mock controls for starting/stopping models (SIGKILL simulation) and estimating VRAM footprints.
+*   **Real-time Model Discovery**: Automatically scans your local LM Studio substrate to identify loaded and available models.
+*   **Substrate Controls**: Load and unload models directly from the dashboard, synchronizing the active reasoning engine across the entire system.
+
+## 🗺️ Development Roadmap
+
+- **Pillar 0: Interface Audit/Refinement** - ✅ COMPLETED
+  - Neural Interface: Implemented focus management and UI simplifications.
+  - Telemetry: Flattened DOM for performance.
+  - Knowledge Base: Added collision avoidance and animations.
+
+- **Pillar 1: Omni-Drive (Library RAG)** - ✅ COMPLETED
+  - Implemented local folder mounting via File System Access API, Dexie.js for storage, and MiniSearch for indexing.
+  - Supports recursive scanning of directories with full-text search for .md and .txt files.
+  - Integrated UI components for substrate management and search functionality.
 
 ## 🛠️ Configuration
 
-To enable the generative chat capabilities, configure your API keys in a `.env.local` file. **Cerebro defaults to the OpenAI adapter**, making it ideal for use with LM Studio or other local OpenAI-compatible servers.
+Configure your environment in a `.env.local` file. **Cerebro automatically routes requests** based on your model selection.
 
-1.  **OpenAI (Default)**: Set `OPENAI_API_KEY`.
-2.  **OpenAI Model**: Set `OPENAI_MODEL` (defaults to `gpt-4o`).
-3.  **Google Gemini**: Set `GEMINI_API_KEY`.
+### LM Studio (Local Inference)
+Cerebro utilizes a reverse proxy to bypass CORS restrictions for LM Studio.
 
-### Local LLMs (LM Studio / Ollama)
+1.  **Set Base URL**: `VITE_OPENAI_BASE_URL=/lmstudio-api`
+2.  **Set Model**: `VITE_OPENAI_MODEL=zai-org/glm-4.6v-flash` (or your preferred identifier)
+3.  **Set API Key**: `VITE_OPENAI_API_KEY=lm-studio`
 
-Cerebro supports OpenAI-compatible local servers. To use LM Studio or Ollama:
+### Google Gemini (Cloud)
+1.  **Set API Key**: `VITE_GEMINI_API_KEY=your_key_here`
 
-1.  **Set Base URL**: Set `OPENAI_BASE_URL` to your local server (e.g., `http://localhost:1234/v1` for LM Studio).
-2.  **Set API Key**: Set `OPENAI_API_KEY` to any string (e.g., `lm-studio`).
-3.  **Set Model**: Set `OPENAI_MODEL` to the name of the model loaded in your local server. For LM Studio, this can often be any string, but it's good practice to set it to the loaded model's name to ensure compatibility.
+The application factory selects the appropriate service (Gemini vs. LM Studio Proxy) based on the `activeModel` prefix or the configured base URL.
 
-The application dynamically selects the appropriate adapter based on the active model configuration. If the model name includes "gemini", it will switch to the Gemini adapter.
+## 🏗️ Architecture: Polyglot Substrate
 
-## 🏗️ Architecture: Polyglot Adapter Pattern
-
-The application decouples the UI from specific AI providers using a polymorphic service layer:
-- **`services/llm/types.ts`**: Defines the unified `LLMService` interface.
-- **`services/llm/openai.ts`**: Adapter for OpenAI (Default).
-- **`services/llm/gemini.ts`**: Adapter for Google Gemini.
-- **`services/llm/index.ts`**: Factory for dynamic provider selection.
+The application decouples the UI from AI providers using a tiered service layer:
+- **`services/llm/types.ts`**: Unified interface for polyglot communication.
+- **`services/llm/lmstudio.ts`**: Substrate adapter for local OpenAI-compatible APIs via the Vite proxy.
+- **`services/llm/gemini.ts`**: Native adapter for Google GenAI.
+- **`services/llm/index.ts`**: Dynamic factory for provider orchestration.
 
 ## 🎨 Aesthetic & Design Philosophy
 
@@ -70,9 +84,9 @@ Cerebro is built with a **"High-Tech, Low-Life"** philosophy, prioritizing data 
 ## 🏗️ Tech Stack
 
 *   **Frontend**: React 19, TypeScript
-*   **Styling**: Tailwind CSS
-*   **AI Integration**: openai, @google/genai SDKs
-*   **Icons**: Lucide React
+*   **Styling**: Tailwind CSS, Lucide React
+*   **Inference Proxy**: Vite Proxy (routing to local substrate)
+*   **AI Integration**: OpenAI SDK, @google/genai SDK
 
 ---
 

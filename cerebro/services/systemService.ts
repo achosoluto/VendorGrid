@@ -1,22 +1,35 @@
-
 import { SystemStats, OllamaModel, LearningEvent } from '../types';
 
 // Mock Data Generators
-export const generateSystemStats = (): SystemStats => {
-  const now = Date.now();
-  const vramBase = 12.4;
-  const vramNoise = Math.random() * 0.5;
-  const powerBase = 180;
-  const powerNoise = Math.random() * 40;
-  
+export const getRealGpuPower = async (): Promise<number | null> => {
+  try {
+    const response = await fetch('/power-api/power', { signal: AbortSignal.timeout(2000) });
+    if (!response.ok) return null;
+
+    const text = await response.text();
+    const value = parseFloat(text);
+    if (!isNaN(value)) return value;
+
+    const data = JSON.parse(text);
+    return data.power || data.value || null;
+  } catch {
+    return null; // Fail silently - power monitor is optional
+  }
+};
+
+export const generateSystemStats = (overrides?: Partial<SystemStats>): SystemStats => {
+  const hasRealPower = overrides?.gpuPower !== undefined && overrides?.gpuPower !== null;
+
   return {
-    vramUsed: Number((vramBase + vramNoise).toFixed(2)),
-    vramTotal: 96.0, // Reflecting a high-end setup (Apple Silicon or similar)
-    gpuPower: Math.floor(powerBase + powerNoise),
-    gpuTemp: Math.floor(54 + Math.random() * 6),
-    activeModel: 'gemini-2.5-pro',
-    timestamp: now,
-    isSimulated: true
+    vramUsed: overrides?.vramUsed ?? Number((Math.random() * 8 + 2).toFixed(1)),
+    vramTotal: overrides?.vramTotal ?? 24.0,
+    gpuPower: hasRealPower ? overrides.gpuPower : Number((Math.random() * 150 + 50).toFixed(0)),
+    gpuTemp: overrides?.gpuTemp ?? Math.floor(54 + Math.random() * 6),
+    activeModel: overrides?.activeModel ?? 'gemini-2.5-pro',
+    timestamp: overrides?.timestamp ?? Date.now(),
+    driveStatus: overrides?.driveStatus ?? 'Unmounted',
+    fileCount: overrides?.fileCount ?? 0,
+    isSimulated: hasRealPower ? false : true
   };
 };
 
@@ -109,9 +122,9 @@ export const generateMockEvent = (forceComplexity: boolean = false): LearningEve
   const sources: ('Web' | 'Local' | 'Drive')[] = ['Web', 'Local', 'Drive'];
   const source = sources[Math.floor(Math.random() * sources.length)];
   const weights = 0.6 + Math.random() * 0.4;
-  
+
   const isComplex = forceComplexity || Math.random() > 0.15;
-  
+
   if (isComplex) {
     const topic = MULTILINGUAL_LEARNING_TOPICS[Math.floor(Math.random() * MULTILINGUAL_LEARNING_TOPICS.length)];
     return {
