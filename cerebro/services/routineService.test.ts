@@ -240,7 +240,7 @@ describe('RoutineService', () => {
         expect.any(Function),
         expect.objectContaining({
           vramUsed: 0,
-          vramTotal: 0,
+          vramTotal: 24.0,
           gpuPower: 0,
           gpuTemp: 0,
           activeModel: null,

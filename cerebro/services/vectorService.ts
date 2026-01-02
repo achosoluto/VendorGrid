@@ -2,9 +2,13 @@ import { omniDriveService } from './omniDriveService';
 import { db } from './db';
 
 // Use absolute URL in test environment to avoid "Failed to parse URL" error
-const EMBEDDING_ENDPOINT = typeof window === 'undefined' 
-  ? 'http://localhost:1234/v1/embeddings' 
-  : '/lmstudio-api/embeddings';
+// In test environment (jsdom), window exists but fetch needs absolute URLs
+const EMBEDDING_ENDPOINT = 
+  typeof process !== 'undefined' && process.env?.NODE_ENV === 'test' 
+    ? 'http://localhost:1234/v1/embeddings' 
+    : typeof window === 'undefined' 
+      ? 'http://localhost:1234/v1/embeddings' 
+      : '/lmstudio-api/embeddings';
 
 export interface Chunk {
   id: string;

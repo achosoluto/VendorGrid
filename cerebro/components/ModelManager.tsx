@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { OllamaModel } from '../types';
-import { Trash2, Play, Square, HardDrive, Cpu, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Trash2, Play, Square, HardDrive, Cpu, AlertTriangle, RefreshCw, Settings, Check } from 'lucide-react';
 import { LMStudioService } from '../services/llm/lmstudio';
 
 interface ModelManagerProps {
@@ -8,11 +8,65 @@ interface ModelManagerProps {
   onSelectModel: (name: string) => void;
 }
 
+const ProviderSelector: React.FC = () => {
+  const [currentProvider, setCurrentProvider] = useState<string>('gemini');
+  const [isOpen, setIsOpen] = useState(false);
+
+  useEffect(() => {
+    // Load current provider from localStorage
+    const savedProvider = localStorage.getItem('preferred_llm_provider') || 'gemini';
+    setCurrentProvider(savedProvider);
+  }, []);
+
+  const handleProviderChange = (provider: string) => {
+    setCurrentProvider(provider);
+    localStorage.setItem('preferred_llm_provider', provider);
+    setIsOpen(false);
+    // Trigger a page refresh to apply the new provider
+    window.location.reload();
+  };
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="p-2 hover:bg-cerebro-surface rounded-lg border border-cerebro-border text-cerebro-dim hover:text-cerebro-accent transition-all flex items-center gap-2 text-xs uppercase font-mono"
+      >
+        <Settings size={14} />
+        {currentProvider}
+      </button>
+      {isOpen && (
+        <div className="absolute right-0 mt-2 w-48 bg-cerebro-bg border border-cerebro-border rounded-lg shadow-lg z-50">
+          <div className="p-2 text-xs uppercase text-cerebro-dim font-mono border-b border-cerebro-border">LLM Provider</div>
+          <div className="p-2">
+            <button
+              onClick={() => handleProviderChange('gemini')}
+              className={`w-full text-left p-2 rounded flex items-center gap-2 text-sm ${currentProvider === 'gemini' ? 'bg-cerebro-accent/20 text-cerebro-accent' : 'text-cerebro-text hover:bg-cerebro-surface'}`}
+            >
+              {currentProvider === 'gemini' && <Check size={14} />}
+              Gemini
+            </button>
+            <button
+              onClick={() => handleProviderChange('lmstudio')}
+              className={`w-full text-left p-2 rounded flex items-center gap-2 text-sm mt-1 ${currentProvider === 'lmstudio' ? 'bg-cerebro-accent/20 text-cerebro-accent' : 'text-cerebro-text hover:bg-cerebro-surface'}`}
+            >
+              {currentProvider === 'lmstudio' && <Check size={14} />}
+              LM Studio
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const ModelManager: React.FC<ModelManagerProps> = ({ activeModel, onSelectModel }) => {
   const [models, setModels] = useState<OllamaModel[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const lmStudio = new LMStudioService();
+
+  const [testStatus, setTestStatus] = useState<{ modelId: string; status: 'testing' | 'success' | 'failure' } | null>(null);
 
   const fetchModels = async () => {
     setIsLoading(true);
@@ -32,12 +86,23 @@ const ModelManager: React.FC<ModelManagerProps> = ({ activeModel, onSelectModel 
     fetchModels();
   }, []);
 
-  const handleStartModel = (name: string) => {
+  const handleStartModel = async (name: string) => {
     onSelectModel(name);
+
+    // Run connectivity test
+    setTestStatus({ modelId: name, status: 'testing' });
+    const success = await lmStudio.testConnection(name);
+    setTestStatus({ modelId: name, status: success ? 'success' : 'failure' });
+
+    // Clear status after 3 seconds
+    setTimeout(() => {
+      setTestStatus(current => current?.modelId === name ? null : current);
+    }, 3000);
   };
 
   const handleUnloadModel = () => {
     onSelectModel('');
+    setTestStatus(null);
   };
 
   return (
@@ -50,14 +115,17 @@ const ModelManager: React.FC<ModelManagerProps> = ({ activeModel, onSelectModel 
           </h2>
           <p className="text-cerebro-dim font-mono text-sm">LM Studio Command Center</p>
         </div>
-        <button
-          onClick={fetchModels}
-          disabled={isLoading}
-          className="p-2 hover:bg-cerebro-surface rounded-lg border border-cerebro-border text-cerebro-dim hover:text-cerebro-accent transition-all flex items-center gap-2 text-xs uppercase font-mono"
-        >
-          <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
-          Refresh
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={fetchModels}
+            disabled={isLoading}
+            className="p-2 hover:bg-cerebro-surface rounded-lg border border-cerebro-border text-cerebro-dim hover:text-cerebro-accent transition-all flex items-center gap-2 text-xs uppercase font-mono"
+          >
+            <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
+            Refresh
+          </button>
+          <ProviderSelector />
+        </div>
       </div>
 
       {error && (
@@ -105,7 +173,7 @@ const ModelManager: React.FC<ModelManagerProps> = ({ activeModel, onSelectModel 
                 <td className="px-6 py-4 text-gray-400 font-mono text-xs">{model.quantization}</td>
                 <td className="px-6 py-4">
                   <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider ${activeModel === model.id ? 'bg-green-900/30 text-green-400 border border-green-900' :
-                      'bg-gray-800 text-gray-500 border border-gray-700'
+                    'bg-gray-800 text-gray-500 border border-gray-700'
                     }`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${activeModel === model.id ? 'bg-green-400 animate-pulse' : 'bg-current'}`} />
                     {activeModel === model.id ? 'running' : 'idle'}

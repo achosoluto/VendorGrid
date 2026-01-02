@@ -1,0 +1,81 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - generic [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e7]: CEREBRO.SYS
+      - generic "This data is being simulated" [ref=e8]: "[SIMULATED]"
+    - generic [ref=e9]:
+      - generic [ref=e10]:
+        - img [ref=e11]
+        - generic [ref=e15]:
+          - generic [ref=e16]: Omni-Drive
+          - generic [ref=e17]:
+            - text: Unmounted
+            - generic [ref=e18]: "[0]"
+      - generic [ref=e20]:
+        - generic [ref=e21]:
+          - img [ref=e22]
+          - text: VRAM Usage
+        - generic [ref=e24]: N/A
+      - generic [ref=e26]:
+        - img [ref=e27]
+        - generic [ref=e29]: GPU Power
+        - generic [ref=e30]: N/A
+      - generic [ref=e31]:
+        - img [ref=e32]
+        - generic [ref=e34]: Core Temp
+        - generic [ref=e35]: 58°C
+      - generic [ref=e36]:
+        - img [ref=e37]
+        - generic [ref=e40]: Active Model
+        - generic [ref=e41]: Idle
+  - generic [ref=e42]:
+    - generic [ref=e43]:
+      - generic [ref=e44]:
+        - generic [ref=e45]: Navigation
+        - navigation [ref=e46]:
+          - button "Brain Stream" [ref=e47] [cursor=pointer]:
+            - img [ref=e48]
+            - text: Brain Stream
+          - button "Chat Interface" [ref=e53] [cursor=pointer]:
+            - img [ref=e54]
+            - text: Chat Interface
+          - button "Knowledge Base" [ref=e56] [cursor=pointer]:
+            - img [ref=e57]
+            - text: Knowledge Base
+          - button "Model Library" [ref=e61] [cursor=pointer]:
+            - img [ref=e62]
+            - text: Model Library
+          - button "Drive Sync" [ref=e64] [cursor=pointer]:
+            - img [ref=e65]
+            - text: Drive Sync
+          - button "Diagnostics" [ref=e67] [cursor=pointer]:
+            - img [ref=e68]
+            - text: Diagnostics
+      - button "System Config" [ref=e71] [cursor=pointer]:
+        - img [ref=e72]
+        - text: System Config
+    - main [ref=e75]:
+      - generic [ref=e76]:
+        - generic [ref=e77]:
+          - generic [ref=e78]:
+            - heading "Autonomous Stream Prime" [level=2] [ref=e79]:
+              - img [ref=e80]
+              - text: Autonomous Stream Prime
+            - paragraph [ref=e88]: Intelligence is the convergence of patterns.
+          - generic [ref=e89]:
+            - generic [ref=e90]:
+              - generic [ref=e91]: Current Strategy
+              - generic [ref=e92]:
+                - img [ref=e93]
+                - text: Heuristic Knowledge Ingestion
+            - generic [ref=e96]:
+              - generic [ref=e97]: Core Hash
+              - generic [ref=e98]:
+                - img [ref=e99]
+                - text: 0xALPHA_CEREBRO
+        - generic [ref=e102]: Establishing neural uplink...
+  - button "Show RAG Verification" [ref=e104] [cursor=pointer]
+```

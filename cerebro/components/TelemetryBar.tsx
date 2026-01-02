@@ -8,7 +8,9 @@ interface TelemetryBarProps {
 }
 
 const TelemetryBar: React.FC<TelemetryBarProps> = ({ stats }) => {
-  const vramPercentage = (stats.vramUsed / stats.vramTotal) * 100;
+  const vramPercentage = typeof stats.vramUsed === 'number' && typeof stats.vramTotal === 'number'
+    ? (stats.vramUsed / stats.vramTotal) * 100
+    : 0;
   
   return (
     <div className="h-16 border-b border-cerebro-border bg-cerebro-surface/50 backdrop-blur flex items-center px-6 justify-between sticky top-0 z-50">
@@ -38,7 +40,9 @@ const TelemetryBar: React.FC<TelemetryBarProps> = ({ stats }) => {
           <div className="flex justify-between text-xs text-cerebro-dim mb-1 uppercase tracking-wider">
             <span className="flex items-center gap-1"><HardDrive size={10} /> VRAM Usage</span>
             <span className={vramPercentage > 90 ? 'text-red-500' : 'text-cerebro-accent'}>
-              {stats.vramUsed.toFixed(1)} / {stats.vramTotal} GB
+              {typeof stats.vramUsed === 'number' && typeof stats.vramTotal === 'number'
+                ? `${stats.vramUsed.toFixed(1)} / ${stats.vramTotal} GB`
+                : 'N/A'}
             </span>
           </div>
           <div className="h-1.5 w-full bg-cerebro-bg rounded-full overflow-hidden border border-cerebro-border">
@@ -53,7 +57,7 @@ const TelemetryBar: React.FC<TelemetryBarProps> = ({ stats }) => {
         <div className="flex items-center gap-3 border-l border-cerebro-border pl-6">
             <Zap size={16} className="text-yellow-500" />
             <span className="text-xs text-cerebro-dim uppercase">GPU Power</span>
-            <span className="font-bold text-cerebro-text">{stats.gpuPower} W</span>
+            <span className="font-bold text-cerebro-text">{typeof stats.gpuPower === 'number' ? `${stats.gpuPower} W` : 'N/A'}</span>
         </div>
 
         {/* Temp Metric */}

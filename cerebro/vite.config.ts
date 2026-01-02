@@ -20,6 +20,12 @@ export default defineConfig(({ mode }) => {
           target: 'http://172.16.0.46:8000',
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/power-api/, '')
+        },
+        '/mcp': {
+          target: 'http://localhost:8001',
+          changeOrigin: true,
+          secure: false,
+          ws: true
         }
       }
     },
@@ -29,8 +35,9 @@ export default defineConfig(({ mode }) => {
       topLevelAwait()
     ],
     define: {
-      'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-      'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
+      'process.env': JSON.stringify(env),
+      'process.env.API_KEY': JSON.stringify(env.VITE_GEMINI_API_KEY),
+      'process.env.GEMINI_API_KEY': JSON.stringify(env.VITE_GEMINI_API_KEY)
     },
     resolve: {
       alias: {
@@ -38,7 +45,8 @@ export default defineConfig(({ mode }) => {
       }
     },
     optimizeDeps: {
-      exclude: ['voy-search']
+      exclude: ['voy-search'],
+      include: ['react-virtualized-auto-sizer', 'react-window']
     },
     worker: {
       format: 'es'

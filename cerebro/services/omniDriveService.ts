@@ -3,6 +3,7 @@ import MiniSearch from 'minisearch';
 import { Substrate, FileEntry, FileContent } from '../types';
 import { parserService } from './parserService';
 import { vectorService } from './vectorService';
+import { eventBus } from './eventBus';
 
 export class OmniDriveService {
   private miniSearch: MiniSearch<FileEntry & { content?: string }>;
@@ -134,6 +135,17 @@ export class OmniDriveService {
           } catch (vErr) {
             console.error(`Failed to vector index file ${fileEntry.path}:`, vErr);
           }
+
+          eventBus.publish({
+            id: `scan-${fileId}-${Date.now()}`,
+            source: 'Drive',
+            title: 'Neural Ingestion',
+            summary: `Absorbed artifact: ${fileEntry.name} (${(fileEntry.size / 1024).toFixed(1)} KB)`,
+            tags: ['Drive', 'Ingestion'],
+            timestamp: new Date(),
+            memoryWeight: 0.5,
+            isSimulated: false
+          });
         }
       }
 

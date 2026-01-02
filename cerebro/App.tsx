@@ -12,6 +12,10 @@ import { SystemStats, LearningEvent, DriveConfig, AppView } from './types';
 import RagDiagnostics from './components/RagDiagnostics';
 import { omniDriveService } from './services/omniDriveService';
 import { RAGVerifier } from './verify-rag';
+import { eventBus } from './services/eventBus';
+import { LMStudioService } from './services/llm/lmstudio';
+
+const SYSTEM_PULSE_INTERVAL = 60000; // 60 seconds
 
 const App: React.FC = () => {
   const [currentView, setCurrentView] = useState<AppView>(AppView.DASHBOARD);
@@ -79,24 +83,71 @@ const App: React.FC = () => {
     return () => clearInterval(interval);
   }, []);
 
-  // 3. Brain Stream Throttling (View & Visibility Aware)
+  // 3. Fetch Active Model from LM Studio
   useEffect(() => {
-    const initialEvents = [
-      generateMockEvent(true),
-      generateMockEvent(true),
-      generateMockEvent(true)
-    ];
-    setEvents(initialEvents);
+    const fetchActiveModel = async () => {
+      if (document.visibilityState !== 'visible') return;
 
-    const interval = setInterval(() => {
-      if (document.visibilityState === 'visible' && currentView === AppView.DASHBOARD) {
-        if (Math.random() > 0.3) {
-          setEvents(prev => [...prev, generateMockEvent(Math.random() > 0.5)].slice(-50));
-        }
+      const lmStudioService = new LMStudioService();
+      const activeModel = await lmStudioService.fetchActiveModel();
+
+      if (activeModel) {
+        setStats(prev => ({
+          ...prev,
+          activeModel: activeModel
+        }));
       }
-    }, 4000);
+    };
+
+    const interval = setInterval(fetchActiveModel, 10000); // Fetch every 10 seconds
+    fetchActiveModel();
     return () => clearInterval(interval);
-  }, [currentView]);
+  }, []);
+
+  // 3. Brain Stream: Event Bus Subscription & System Pulse
+  useEffect(() => {
+    // Subscribe to real events
+    const unsubscribe = eventBus.subscribe((newEvent) => {
+      setEvents(prev => [newEvent, ...prev].slice(0, 50));
+    });
+
+    // System Pulse (Heartbeat)
+    const pulseInterval = setInterval(async () => {
+      const isMounted = await omniDriveService.isDriveMounted();
+      const fileCount = await omniDriveService.getFileCount();
+      const realPower = await getRealGpuPower();
+
+      eventBus.publish({
+        id: `sys-pulse-${Date.now()}`,
+        source: 'System',
+        title: 'System Pulse',
+        summary: `Status Check: Drive ${isMounted ? 'Mounted' : 'Detached'} / Files: ${fileCount} / GPU Power: ${realPower || 'N/A'}W`,
+        timestamp: new Date(),
+        tags: ['CoreIntelligence', 'System'],
+        memoryWeight: 0.1,
+        isSimulated: false
+      });
+    }, SYSTEM_PULSE_INTERVAL);
+
+    // Initial system pulse
+    setTimeout(() => {
+      eventBus.publish({
+        id: `sys-init-${Date.now()}`,
+        source: 'System',
+        title: 'Cerebro Core Online',
+        summary: 'Neural interfaces active. Event bus subscribed.',
+        timestamp: new Date(),
+        tags: ['CoreIntelligence'],
+        memoryWeight: 0.9,
+        isSimulated: false
+      });
+    }, 1000);
+
+    return () => {
+      unsubscribe();
+      clearInterval(pulseInterval);
+    };
+  }, []);
 
   const handleSelectModel = (name: string) => {
     setStats(prev => ({ ...prev, activeModel: name }));
@@ -112,7 +163,7 @@ const App: React.FC = () => {
           onSelectModel={handleSelectModel}
         />;
       case AppView.DRIVE:
-        return <DriveSettings config={driveConfig} onUpdateConfig={setDriveConfig} />;
+        return <DriveSettings />;
       case AppView.CHAT:
         return <ChatInterface systemStats={stats} />;
       case AppView.KNOWLEDGE:

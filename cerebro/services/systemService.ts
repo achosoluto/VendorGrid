@@ -19,13 +19,14 @@ export const getRealGpuPower = async (): Promise<number | null> => {
 
 export const generateSystemStats = (overrides?: Partial<SystemStats>): SystemStats => {
   const hasRealPower = overrides?.gpuPower !== undefined && overrides?.gpuPower !== null;
+  const hasRealVram = overrides?.vramUsed !== undefined && overrides?.vramUsed !== null;
 
   return {
-    vramUsed: overrides?.vramUsed ?? Number((Math.random() * 8 + 2).toFixed(1)),
-    vramTotal: overrides?.vramTotal ?? 24.0,
-    gpuPower: hasRealPower ? overrides.gpuPower : Number((Math.random() * 150 + 50).toFixed(0)),
+    vramUsed: hasRealVram ? overrides.vramUsed : 'N/A',
+    vramTotal: hasRealVram ? (overrides?.vramTotal ?? 24.0) : 'N/A',
+    gpuPower: hasRealPower ? overrides.gpuPower : 'N/A',
     gpuTemp: overrides?.gpuTemp ?? Math.floor(54 + Math.random() * 6),
-    activeModel: overrides?.activeModel ?? 'gemini-2.5-pro',
+    activeModel: overrides?.activeModel ?? null,
     timestamp: overrides?.timestamp ?? Date.now(),
     driveStatus: overrides?.driveStatus ?? 'Unmounted',
     fileCount: overrides?.fileCount ?? 0,

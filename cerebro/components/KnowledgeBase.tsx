@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Search, Activity, Network, Layers, Info, HardDrive, Plus, CheckCircle, Loader } from 'lucide-react';
-import { FixedSizeList as List, ListChildComponentProps } from 'react-window';
-import AutoSizer from 'react-virtualized-auto-sizer';
+import * as ReactWindow from 'react-window';
+const { FixedSizeList } = ReactWindow;
+import { ListChildComponentProps } from 'react-window';
+import { AutoSizer } from 'react-virtualized-auto-sizer';
 import { FileEntry } from '../types';
 import MockBadge from './MockBadge';
 import { omniDriveService } from '../services/omniDriveService';
@@ -99,7 +101,7 @@ const KnowledgeBase: React.FC = () => {
           ) : (
             <AutoSizer>
               {({ height, width }) => (
-                <List
+                <FixedSizeList
                   height={height}
                   width={width}
                   itemCount={filteredFiles.length}
@@ -108,7 +110,7 @@ const KnowledgeBase: React.FC = () => {
                   className="custom-scrollbar"
                 >
                   {Row}
-                </List>
+                </FixedSizeList>
               )}
             </AutoSizer>
           )}

@@ -1,8 +1,8 @@
 
 export interface SystemStats {
-  vramUsed: number; // in GB
-  vramTotal: number; // in GB
-  gpuPower: number; // in Watts
+  vramUsed: number | 'N/A'; // in GB
+  vramTotal: number | 'N/A'; // in GB
+  gpuPower: number | 'N/A'; // in Watts
   gpuTemp: number; // in Celsius
   activeModel: string | null;
   timestamp: number;
@@ -22,7 +22,7 @@ export interface OllamaModel {
   isSimulated?: boolean;
 }
 
-export type EventSource = 'Web' | 'Local' | 'Drive';
+export type EventSource = 'Web' | 'Local' | 'Drive' | 'System';
 
 export interface LearningEvent {
   id: string;

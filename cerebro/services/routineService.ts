@@ -3,6 +3,7 @@ import { getLLMService } from './llm/index';
 import { Message } from './llm/types';
 import { omniDriveService } from './omniDriveService';
 import { Substrate, SystemStats } from '../types';
+import { eventBus } from './eventBus';
 
 /**
  * RoutineService - Coordinates the cognitive research routine.
@@ -11,7 +12,7 @@ import { Substrate, SystemStats } from '../types';
 export class RoutineService {
   private static instance: RoutineService;
 
-  private constructor() {}
+  private constructor() { }
 
   static getInstance(): RoutineService {
     if (!RoutineService.instance) {
@@ -32,10 +33,30 @@ export class RoutineService {
 
       // Step 1: Gather data from tools
       onProgress('[RESEARCH] Gathering data from external sources...');
+      eventBus.publish({
+        id: `research-gather-${Date.now()}`,
+        source: 'Web',
+        title: 'Deep Web Scan',
+        summary: `Initiating multi-vector data gathering for: ${topic}`,
+        tags: ['Research', 'Web', 'Gathering'],
+        timestamp: new Date(),
+        memoryWeight: 0.7,
+        isSimulated: false
+      });
       const gatheredData = await this.gatherData(topic, onProgress);
 
       // Step 2: Synthesize with LLM
       onProgress('[RESEARCH] Synthesizing findings...');
+      eventBus.publish({
+        id: `research-synth-${Date.now()}`,
+        source: 'Local',
+        title: 'Cognitive Synthesis',
+        summary: 'Compiling findings into knowledge artifact...',
+        tags: ['Research', 'Synthesis', 'LLM'],
+        timestamp: new Date(),
+        memoryWeight: 0.8,
+        isSimulated: false
+      });
       const synthesizedContent = await this.synthesizeData(topic, gatheredData);
 
       // Step 3: Persist to substrate
@@ -118,7 +139,7 @@ Ensure the document is well-organized, objective, and useful for future referenc
 
     const systemStats: SystemStats = {
       vramUsed: 0,
-      vramTotal: 0,
+      vramTotal: 24.0,
       gpuPower: 0,
       gpuTemp: 0,
       activeModel: null,

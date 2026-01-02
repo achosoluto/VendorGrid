@@ -37,6 +37,7 @@
 ### 5. Local Model Management
 *   **Real-time Model Discovery**: Automatically scans your local LM Studio substrate to identify loaded and available models.
 *   **Substrate Controls**: Load and unload models directly from the dashboard, synchronizing the active reasoning engine across the entire system.
+*   **Provider Switching**: Seamlessly switch between Gemini and LM Studio providers with persistent selection via localStorage.
 
 ## 🗺️ Development Roadmap
 
@@ -54,12 +55,20 @@
 
 Configure your environment in a `.env.local` file. **Cerebro automatically routes requests** based on your model selection.
 
+### Provider Switching
+Cerebro now supports seamless switching between Gemini and LM Studio providers:
+
+- **UI Selection**: Use the provider selector dropdown in the Model Manager interface
+- **Persistent Storage**: Your selection is saved to `localStorage` and persists across sessions
+- **Immediate Effect**: Changes take effect after page refresh
+
 ### LM Studio (Local Inference)
 Cerebro utilizes a reverse proxy to bypass CORS restrictions for LM Studio.
 
 1.  **Set Base URL**: `VITE_OPENAI_BASE_URL=/lmstudio-api`
 2.  **Set Model**: `VITE_OPENAI_MODEL=zai-org/glm-4.6v-flash` (or your preferred identifier)
 3.  **Set API Key**: `VITE_OPENAI_API_KEY=lm-studio`
+4.  **Custom LM Studio URL**: `VITE_LMSTUDIO_URL=http://192.168.1.50:1234/v1` (for remote/local network access)
 
 ### Google Gemini (Cloud)
 1.  **Set API Key**: `VITE_GEMINI_API_KEY=your_key_here`
