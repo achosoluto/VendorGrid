@@ -1,24 +1,25 @@
 # Vendor Network Platform
 
-A secure B2B SaaS application that creates a centralized, verified database of vendor information. Vendors manage a single, secure profile that can be shared across multiple enterprise customers, eliminating redundant paperwork and ensuring data accuracy.
+A B2B SaaS application that creates a centralized, verified database of vendor information. A vendor maintains a single verified profile with field-level encryption of sensitive banking data, an application-enforced audit trail, and per-field data provenance.
+
+> **Status — single-tenant today.** A vendor owns and edits their own profile. The headline "one profile shared across many enterprise customers" (multi-customer sharing + buyer-side access transparency) is **not yet implemented** — see [Roadmap](#roadmap).
 
 ## Features
 
 ### Core Functionality
-- **Single Vendor Profile**: Vendors maintain one verified profile for all enterprise customers
-- **End-to-End Encryption**: AES-256-GCM encryption for sensitive banking information
-- **Immutable Audit Logging**: Complete audit trail of all profile changes
+- **Single Vendor Profile**: Each vendor maintains one verified profile as a single source of truth
+- **Field-Level Encryption at Rest**: AES-256-GCM for sensitive banking fields (account & routing numbers)
+- **Append-Only Audit Logging**: application-enforced audit trail of profile changes (cryptographic hash-chaining planned — see Roadmap)
 - **Data Provenance Tracking**: Track the origin and verification method for each data point
-- **Access History**: Transparency of who viewed vendor information
 - **Rate Limiting**: Protection against API abuse (5/20/100 requests per 15min for auth/write/read)
-- **Audit Log Exports**: JSON and CSV export formats for compliance (SOC 2, GDPR)
+- **Audit Log Exports**: JSON and CSV export formats to support SOC 2 / GDPR audit workflows
 
 ### Security Features
-- Multi-factor authentication via Replit Auth
+- Authentication via Replit Auth (OIDC); MFA available when enabled on the user's Replit account
 - Session-based authentication with PostgreSQL storage
-- AES-256-GCM encryption for sensitive data at rest
+- AES-256-GCM field-level encryption at rest for banking fields
 - TLS encryption for data in transit
-- Role-based access control (RBAC)
+- Ownership checks: a user can only read or modify their own profile
 - Comprehensive rate limiting on all endpoints
 
 ## Tech Stack
@@ -52,7 +53,8 @@ Create or ensure these environment variables are set:
 
 ```bash
 DATABASE_URL=postgresql://...           # PostgreSQL connection string
-SESSION_SECRET=your-secret-key-here    # Secret for session encryption
+SESSION_SECRET=your-secret-key-here    # Secret for session cookies (auth only)
+ENCRYPTION_KEY=32+char-random-secret   # Dedicated key for field-level encryption at rest (separate from SESSION_SECRET)
 REPL_ID=your-repl-id                   # Replit application ID
 ISSUER_URL=https://replit.com/oidc     # OIDC issuer (default)
 REPLIT_DOMAINS=your-domain.com         # Allowed domains for auth
@@ -131,7 +133,7 @@ The application will be available at `http://localhost:5000`
 ### Audit & Compliance
 - `GET /api/vendor-profile/:id/audit-logs` - Get audit logs
 - `GET /api/vendor-profile/:id/audit-logs/export` - Export audit logs (JSON/CSV)
-- `GET /api/vendor-profile/:id/access-logs` - Get access logs
+- `GET /api/vendor-profile/:id/access-logs` - Get access logs (schema present; not populated until buyer-side views ship — see Roadmap)
 - `GET /api/vendor-profile/:id/provenance` - Get data provenance
 
 ### Data Ingestion (Demo)
@@ -171,7 +173,7 @@ npx tsx server/encryption.test.ts
 - Authentication tags verify data integrity
 
 ### Authentication
-- Multi-factor authentication required
+- MFA available when enabled on the user's Replit account
 - Session-based auth with secure cookies
 - Automatic token refresh
 - HTTPS enforced in production
@@ -181,12 +183,12 @@ npx tsx server/encryption.test.ts
 - Write operations: 20 requests/15min
 - Read operations: 100 requests/15min
 
-## Compliance
+## Audit & Provenance
 
 ### Audit Trail
-- All profile changes logged immutably
+- All profile changes logged append-only (application-enforced; cryptographic hash-chaining planned — see Roadmap)
 - Actor, action, timestamp, and field changes tracked
-- Export capability for compliance (SOC 2, GDPR)
+- Export capability to support SOC 2 / GDPR audit workflows
 
 ### Data Provenance
 - Source and verification method tracked for each field
@@ -213,9 +215,13 @@ See `docs/operational-runbooks.md` for:
 
 ## Roadmap
 
+- [ ] Buyer-side profile views with access-transparency logging (the multi-customer sharing pitch)
 - [ ] Multi-tenant access for enterprise customers
+- [ ] Cryptographic hash-chaining for tamper-evident audit logs
+- [ ] Dedicated `ENCRYPTION_KEY` with versioning for zero-downtime rotation
+- [ ] Encrypt or tokenize `taxId` (currently stored plaintext)
+- [ ] Role-based access control (RBAC)
 - [ ] Admin panel for vendor verification
-- [ ] Encryption key versioning for zero-downtime rotation
 - [ ] Automated alerts for suspicious audit activity
 - [ ] Real-time data ingestion from government sources
 
