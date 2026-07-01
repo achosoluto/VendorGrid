@@ -1,4 +1,20 @@
 import { encrypt, decrypt } from './encryption';
+import { scryptSync, randomBytes, createCipheriv } from 'crypto';
+
+/**
+ * Reproduces the PRE-split ciphertext format (no version prefix, key derived
+ * from the given secret) so we can prove legacy data still decrypts.
+ */
+function legacyEncrypt(text: string, secret: string): string {
+  const salt = randomBytes(32);
+  const key = scryptSync(secret, salt, 32);
+  const iv = randomBytes(16);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  let e = cipher.update(text, 'utf8', 'hex');
+  e += cipher.final('hex');
+  const tag = cipher.getAuthTag();
+  return Buffer.concat([salt, iv, tag, Buffer.from(e, 'hex')]).toString('base64');
+}
 
 interface TestCase {
   name: string;
@@ -154,6 +170,41 @@ function runTests() {
     }
   }
 
+  // Test 6: Key separation + legacy backward compatibility
+  console.log('\nTest Suite 6: Key Separation & Legacy Compatibility');
+  console.log('='.repeat(50));
+
+  try {
+    // New ciphertext is version-prefixed.
+    const fresh = encrypt('021000021');
+    if (fresh.startsWith('v2:')) {
+      console.log('✅ New ciphertext carries v2 prefix: PASS');
+      passed++;
+    } else {
+      console.log('❌ New ciphertext should carry v2 prefix: FAIL');
+      failed++;
+    }
+
+    // Legacy (unprefixed) data written under SESSION_SECRET must still decrypt.
+    const session = process.env.SESSION_SECRET;
+    if (session) {
+      const legacy = legacyEncrypt('1234567890', session);
+      const out = decrypt(legacy);
+      if (out === '1234567890') {
+        console.log('✅ Legacy SESSION_SECRET ciphertext still decrypts: PASS');
+        passed++;
+      } else {
+        console.log(`❌ Legacy decrypt mismatch: got "${out}": FAIL`);
+        failed++;
+      }
+    } else {
+      console.log('⚠️  SESSION_SECRET not set — skipping legacy-compat check');
+    }
+  } catch (error: any) {
+    console.log(`❌ Key separation/legacy: ERROR - ${error.message}`);
+    failed++;
+  }
+
   // Summary
   console.log('\n' + '='.repeat(50));
   console.log('Test Summary');
@@ -172,9 +223,9 @@ function runTests() {
   }
 }
 
-// Check for SESSION_SECRET
-if (!process.env.SESSION_SECRET) {
-  console.error('❌ SESSION_SECRET environment variable is required');
+// Require a key: dedicated ENCRYPTION_KEY (preferred) or legacy SESSION_SECRET.
+if (!process.env.ENCRYPTION_KEY && !process.env.SESSION_SECRET) {
+  console.error('❌ Set ENCRYPTION_KEY (preferred) or SESSION_SECRET to run encryption tests');
   process.exit(1);
 }
 
